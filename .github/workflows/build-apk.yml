@@ -3,37 +3,44 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Install Java
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract project
+        run: unzip -o Wenku8Reader-CloudBuild.zip -d extracted
 
       - name: Build APK
-        run: |
-          unzip -o Wenku8Reader-CloudBuild.zip
-          cd Wenku8Reader
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          gradle assembleDebug
+        working-directory: extracted/Wenku8Reader
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Wenku8Reader-APK
-          path: Wenku8Reader/app/build/outputs/apk/debug/*.apk
+          path: extracted/Wenku8Reader/app/build/outputs/apk/debug/*.apk
